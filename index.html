@@ -131,11 +131,12 @@
   .medal .rec{display:block;font-size:15px;color:#e86aa8}
   .trw{background:#fff;border-radius:20px;padding:10px 8px 6px;margin:8px 0;box-shadow:0 4px 12px rgba(80,50,0,.08)}
   .trw h2{margin:0 0 4px;font-size:20px;text-align:center}
+  .big4 .expr, .expr.big4{font-size:32px !important} .big4 .ans, .expr.big4 .ans{min-width:80px}
   .opgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0}
   .opgrid .lvl{margin:0;font-size:18px;padding:12px 6px}
   .opgrid .lvl span{display:block;font-size:40px;line-height:1}
   .trrow{display:grid;grid-template-columns:34px repeat(5,1fr);gap:2px;text-align:center;align-items:center}
-  .trrow .rl{font-size:12px;font-weight:800;opacity:.7}
+  .trrow .rl{font-size:11px;font-weight:800;opacity:.7}
   .trrow .oh{font-size:18px;font-weight:800}
   .trrow svg{width:100%;max-width:46px;height:auto}
   .trrow div{font-size:13px;line-height:1.1}
@@ -220,6 +221,7 @@
     <button class="lvl l0" data-max="20">Livello 1<small>numeri fino a 20</small></button>
     <button class="lvl l1" data-max="50">Livello 2<small>numeri fino a 50</small></button>
     <button class="lvl l2" data-max="100">Livello 3<small>numeri fino a 100</small></button>
+    <button class="lvl l3" data-max="1000">Livello 4<small>numeri fino a 1000</small></button>
   </section>
 
   <section class="screen" id="ops">
@@ -1814,7 +1816,8 @@ function genQ(o,m){
   if(o==='-'){ const x=rnd(2,m), y=rnd(1,x); return {a:x,b:y,res:x-y,sym:'−'}; }
   if(o==='x'||o===':'){
     let f1, f2, tries=0;
-    do{ f1=rnd(2,10); f2=rnd(1,Math.min(10,Math.floor(m/f1))); tries++; } while((f2<1 || (f2===1 && tries<4)) && tries<20);
+    const cap = m>100 ? 99 : 10;
+    do{ f1=rnd(2,10); f2=rnd(1,Math.min(cap,Math.floor(m/f1))); tries++; } while((f2<1 || (f2===1 && tries<4)) && tries<20);
     if(f2<1){ f1=2; f2=1; }
     if(Math.random()<.5) [f1,f2]=[f2,f1];
     if(o==='x') return {a:f1,b:f2,res:f1*f2,sym:'×'};
@@ -1861,6 +1864,7 @@ function next(){
   const q = genQ(op==='mix' ? ['+','-','x',':'][Math.floor(Math.random()*4)] : op, max);
   a=q.a; b=q.b; res=q.res;
   $('op').textContent = q.sym;
+  $('game').classList.toggle('big4', max>=1000);
   typed=''; locked=false;
   $('a').textContent=a; $('b').textContent=b;
   renderAns();
@@ -1882,7 +1886,7 @@ function press(k){
   if(locked) return;
   if(k==='del'){typed=typed.slice(0,-1)}
   else if(k==='ok'){return check()}
-  else if(typed.length<3){typed=(typed+k).replace(/^0+(?=\d)/,'')}
+  else if(typed.length<4){typed=(typed+k).replace(/^0+(?=\d)/,'')}
   renderAns();
 }
 
@@ -1929,7 +1933,7 @@ function finish(){
 const TKEY='somme-trofei';
 const RANK={bronzo:1,argento:2,oro:3};
 const CUPCOL={oro:['#ffd93d','#f4a020','#fff3a6'],argento:['#dfe4ea','#9aa3ad','#ffffff'],bronzo:['#e0a060','#a8642c','#f6d0a8']};
-const RANGES=[20,50,100], OPS=[['+','+'],['-','−'],['x','×'],[':','÷'],['mix','🌈']];
+const RANGES=[20,50,100,1000], OPS=[['+','+'],['-','−'],['x','×'],[':','÷'],['mix','🌈']];
 function lkey(w,m,o){ if(o==='+'||!o) return `${w}|${m}`; if(o==='-'&&m===20) return `${w}|meno`; return `${w}|${o}${m}`; }
 function loadTrophies(){ try{ return JSON.parse(localStorage.getItem(TKEY)||'{}'); }catch(e){ return {}; } }
 function saveTrophies(t){ try{ localStorage.setItem(TKEY, JSON.stringify(t)); }catch(e){} }
@@ -2074,7 +2078,7 @@ function chips(id, items, get, set){
   $(id).innerHTML = items.map(([v,l])=>`<button class="chip${String(get())===String(v)?' sel':''}" data-v="${v}">${l}</button>`).join('');
   $(id).querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ set(b.dataset.v); chips(id, items, get, set); });
 }
-const OPCH=[['+','+'],['-','−'],['x','×'],[':','÷'],['mix','🌈 tutte']], MAXCH=[[20,'20'],[50,'50'],[100,'100']];
+const OPCH=[['+','+'],['-','−'],['x','×'],[':','÷'],['mix','🌈 tutte']], MAXCH=[[20,'20'],[50,'50'],[100,'100'],[1000,'1000']];
 function duelSetup(){
   chips('dWorld', Object.keys(WORLDS).map(w=>[w, WORLDS[w].name]), ()=>D.w, v=>D.w=v);
   [0,1].forEach(p=>{
@@ -2228,6 +2232,7 @@ function duelStartTurn(){
   const o=D.opP[D.turn], q = genQ(o==='mix' ? ['+','-','x',':'][Math.floor(Math.random()*4)] : o, D.maxP[D.turn]);
   D.res=q.res; D.typed='';
   $('dExpr').innerHTML = `${q.a} ${q.sym} ${q.b} = <span class="ans empty" id="dAns">?</span>`;
+  $('dExpr').classList.toggle('big4', D.maxP[D.turn]>=1000);
   $('dStart').style.display='none'; $('dPad').style.display='';
   $('dMsg').innerHTML='';
   D.phase='play'; D.t0=performance.now();
@@ -2237,7 +2242,7 @@ function duelPress(k){
   if(D.phase!=='play') return;
   if(k==='del') D.typed=D.typed.slice(0,-1);
   else if(k==='ok') return duelCheck();
-  else if(D.typed.length<3) D.typed=(D.typed+k).replace(/^0+(?=\d)/,'');
+  else if(D.typed.length<4) D.typed=(D.typed+k).replace(/^0+(?=\d)/,'');
   const el=$('dAns'); el.textContent = D.typed===''?'?':D.typed; el.classList.toggle('empty',D.typed==='');
 }
 function duelCheck(){
